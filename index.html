@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#31081a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ASCII çiçek bahçesi</title>
+<meta name="claude:search" content="Klavye karakterlerinden çizilen, üç boyutlu dönen ve açılan ASCII çiçek sayfası. Gül, lale, papatya ve ayçiçeği arasında seçim yapılır, sürükleyince döner, çizim metin olarak kopyalanır. Çiçek kapalı başlar, dokununca açılır ve bütün karakterleri küçük Seni seviyorum Yasemin yazılarına dönüşür. Koyu renkli zeminde rüzgarda sallanan çimenli ASCII art animasyonu.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#31081a;--ink:#ffe9ec;--hot:#ff5d7e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;height:100dvh;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ink);font:500 16px/1.5 "JetBrains Mono",Menlo,Consolas,monospace;display:flex;flex-direction:column;overflow:hidden;transition:background .7s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:calc(18px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) 0 calc(20px + env(safe-area-inset-left,0px));position:relative;z-index:1;pointer-events:none}
+h1{margin:0;font-size:clamp(32px,6vw,52px);line-height:1.05;font-weight:700;letter-spacing:-.04em}
+header p{margin:6px 0 0;font-size:14px;max-width:44ch}
+main{flex:1;min-height:0;position:relative;margin-top:-70px}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
+canvas:active{cursor:grabbing}
+canvas:focus-visible{outline:2px solid var(--hot);outline-offset:-4px}
+</style>
+<header><h1 id="ad">Gül</h1><button id="kopya" aria-live="polite">Kopyala</button><p id="ipucu" aria-live="polite">Çiçeğe dokun.</p></header>
+<main><canvas id="c" tabindex="0" role="img" aria-label="Klavye karakterlerinden çizilmiş, dönen çiçek"></canvas></main>
+<style>
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;max-width:560px;margin:auto;padding:10px max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+button{font:inherit;font-size:15px;min-height:48px;padding:0 4px;touch-action:manipulation;color:var(--ink);background:none;border:1px solid color-mix(in srgb,var(--ink) 38%,transparent);border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#kopya{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));padding:0 14px;min-height:44px;font-size:14px;pointer-events:auto;border-color:var(--hot)}
+@media(max-width:380px){nav{gap:6px}nav button{font-size:13px}}
+/* Yatay tutulan telefon: düğmeler sağda, çiçek tam yükseklikte */
+@media(max-height:480px) and (orientation:landscape){
+body{flex-direction:row}header{position:absolute;inset:0 auto auto 0;padding-top:14px;max-width:210px}main{margin:0}
+nav{grid-template-columns:1fr;align-content:center;width:auto;margin:0;padding-block:8px;min-width:124px}
+#kopya{position:static;margin-top:10px}}
+</style>
+<nav><button id="b-gul">Gül</button><button id="b-lale">Lale</button><button id="b-papatya">Papatya</button><button id="b-aycicegi">Ayçiçeği</button></nav>
+<script>
+{
+// ---- Çiçek tarifleri. a0: açılma açısı, a1: uca doğru kıvrılma, w: genişlik, p: en geniş yerin konumu
+const F={
+ gul:{ad:'Gül',bg:'#31081a',ink:'#ffe9ec',hot:'#ff5d7e',tilt:.78,size:.9,
+  pal:[['#7d1433','#b01c45','#dc2f59','#ff5d7e','#ffb3bf']],
+  L:[{n:3,len:.55,w:1.25,a0:.16,a1:-.25,r:.03,p:1.5,q:.45,wrap:1},{n:4,len:.68,w:1.0,a0:.42,a1:-.2,r:.05,p:1.5,q:.45,wrap:1},{n:5,len:.82,w:.86,a0:.72,a1:-.05,r:.06,p:1.6,q:.45,wrap:1},{n:5,len:.98,w:.82,a0:1.02,a1:.25,r:.07,p:1.7,q:.45,wrap:1},{n:6,len:1.1,w:.72,a0:1.3,a1:.45,r:.08,p:1.7,q:.45,wrap:1}]},
+ lale:{ad:'Lale',bg:'#2c1450',ink:'#fff0e0',hot:'#ff9a3d',tilt:.3,size:1.2,cy:.52,lit:.24,
+  pal:[['#a8321c','#dd4a1f','#ff7429','#ffa348','#ffe0a0']],
+  L:[{n:3,len:1.4,w:.85,a0:1.0,a1:-.95,r:.05,p:.85,q:.75,wrap:1},{n:3,len:1.45,w:.85,a0:1.25,a1:-1.0,r:.07,p:.85,q:.75,wrap:1}]},
+ papatya:{ad:'Papatya',bg:'#0b4238',ink:'#f4fff6',hot:'#ffd23e',tilt:1.0,size:.95,
+  pal:[['#7fa79c','#adcbc1','#d3e6dd','#f1faf4','#ffffff'],['#b06a00','#e09a10','#ffc021','#ffd95a','#fff0a8']],
+  L:[{n:11,len:.96,w:.17,a0:1.42,a1:.12,r:.22,p:1.35,q:.45},{n:11,len:1.0,w:.17,a0:1.62,a1:.12,r:.22,p:1.35,q:.45,dim:.42}],dome:{r:.33,h:.2,c:1}},
+ aycicegi:{ad:'Ayçiçeği',bg:'#0f3a78',ink:'#fff8dc',hot:'#ffc928',tilt:1.08,size:.98,
+  pal:[['#b86a00','#e69500','#ffb910','#ffd541','#fff0a0'],['#5a2c12','#7d4119','#a35b22','#cf8436','#f3b867']],
+  L:[{n:14,len:.72,w:.17,a0:1.4,a1:.12,r:.44,p:.8,q:.9},{n:14,len:.76,w:.18,a0:1.62,a1:.1,r:.44,p:.8,q:.9,dim:.42}],dome:{r:.52,h:.13,c:1}}
+};
+const GREEN=['#1f6b35','#2f8c43','#48ad55','#74cb6c','#b4e892'];
+const RAMP=".:-=+*oa#%@", GRASS="|/\\,;'", CH=" "+RAMP+GRASS+"~(){}SENİVYORUMA";
+const NOTI=[..."SENİ SEVİYORUM YASEMİN * "].map(c=>CH.indexOf(c)),LV=12;
+const mix=c=>Array.from({length:LV},(_,i)=>{const x=i/(LV-1)*4,n=Math.min(3,Math.floor(x)),h=(q,o)=>parseInt(q.slice(o,o+2),16);return `rgb(${[1,3,5].map(o=>Math.round(h(c[n],o)+(h(c[n+1],o)-h(c[n],o))*(x-n)))})`});
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let key='gul',f=F.gul,W=0,H=0,cw=8,ch=13,cols=0,rows=0,S=1,cx=0,cy=0,dpr=1,atlas,pal=[];
+let chars,colr,depth,yaw=.4,spin=.35,bloom=0,goal=0,said=0,t=0,bits=[],raf=0;
+
+function makeAtlas(){
+  pal=[...f.pal,GREEN].flatMap(mix);
+  atlas=document.createElement('canvas');
+  const w=Math.round(cw*dpr),h=Math.round(ch*dpr);
+  atlas.width=w*CH.length;atlas.height=h*pal.length;
+  const a=atlas.getContext('2d');
+  a.font='700 '+ch*dpr*.84+'px "JetBrains Mono",Menlo,Consolas,monospace';a.textAlign='center';a.textBaseline='middle';
+  pal.forEach((c,y)=>{a.fillStyle=c;for(let i=1;i<CH.length;i++){const b=/[A-Zİ]/.test(CH[i]);a.textBaseline=b?'alphabetic':'middle';a.fillText(CH[i],(i+.5)*w,(y+(b?.9:.54))*h)}});
+}
+function fit(){
+  W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;
+  dpr=Math.min(3,devicePixelRatio||1);
+  cw=Math.min(W,H)<520?7:W<900?8:9;ch=Math.round(cw*1.65);
+  cv.width=W*dpr;cv.height=H*dpr;
+  cols=Math.floor(W/cw);rows=Math.floor(H/ch);
+  chars=new Uint8Array(cols*rows);colr=new Uint8Array(cols*rows);depth=new Float32Array(cols*rows);
+  const top=H<480&&W>H?0:70;S=Math.min(W*.41,(H-top)*.31);cx=W/2;cy=top+(H-top)*(f.cy||.38);
+  makeAtlas();if(still)draw();
+}
+function put(x,y,z,lum,p){
+  const i=Math.floor((cx+x*S)/cw),j=Math.floor((cy-y*S)/ch);
+  if(i<0||j<0||i>=cols||j>=rows)return;
+  const k=j*cols+i;if(z<=depth[k])return;
+  lum=lum<0?0:lum>.999?.999:lum;
+  depth[k]=z;chars[k]=1+Math.floor(lum*RAMP.length);colr[k]=p*LV+Math.floor(lum*LV);
+}
+// Nokta ızgarasını yüzey olarak basar; ışık sol üstten gelir
+function sheet(P,nu,nv,p,shade){
+  for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){
+    const o=(i*(nv+1)+j)*3,a=(Math.min(i+1,nu)*(nv+1)+j)*3,b=(Math.max(i-1,0)*(nv+1)+j)*3,c=(i*(nv+1)+Math.min(j+1,nv))*3,d=(i*(nv+1)+Math.max(j-1,0))*3;
+    const ux=P[a]-P[b],uy=P[a+1]-P[b+1],uz=P[a+2]-P[b+2],vx=P[c]-P[d],vy=P[c+1]-P[d+1],vz=P[c+2]-P[d+2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const m=Math.hypot(nx,ny,nz)||1;
+    if(nz<0){nx=-nx;ny=-ny;nz=-nz}
+    put(P[o],P[o+1],P[o+2],shade(i/nu,j/nv*2-1,Math.max(0,(-.5*nx+.62*ny+.6*nz)/m)),p);
+  }
+}
+const buf=new Float32Array(3*140*140);
+function head(sway){
+  const s=f.size,q=S/cw,tl=f.tilt*(.3+.7*Math.min(1,bloom)),ct=Math.cos(tl),st=Math.sin(tl),cs=Math.cos(sway),ss=Math.sin(sway);
+  const turn=(x,y,z,o)=>{const Y=y*ct-z*st,Z=y*st+z*ct;buf[o]=(x*cs-Y*ss)*s;buf[o+1]=(x*ss+Y*cs)*s;buf[o+2]=Z*s};
+  f.L.forEach((l,li)=>{
+    const e=Math.max(0,Math.min(1,bloom*1.5-(f.L.length-1-li)*.1)),k=e*e*(3-2*e);
+    const len=l.len*(.62+.38*k),nu=Math.min(120,Math.ceil(len*s*q*1.25)),wd=l.wrap?l.w*.85:l.w;
+    const nv=Math.min(110,Math.ceil(wd*2*s*q*1.3)+2);
+    for(let n=0;n<l.n;n++){
+      const ph=yaw+(n+li*.5)/l.n*6.2832+li*.37,sp=Math.sin(ph),cp=Math.cos(ph);
+      let r=l.r,y=0;const fl=still?0:Math.sin(t*1.6+n*1.7+li)*.03;
+      for(let i=0;i<=nu;i++){
+        const u=i/nu,an=(l.a0+l.a1*u*2)*k+(1-k)*(l.dome?0:(.28-.5*u))+fl*u;
+        r+=Math.sin(an)*len/nu;y+=Math.cos(an)*len/nu;if(r<.015)r=.015;
+        const hw=l.w*Math.pow(Math.max(0,Math.sin(Math.PI*Math.pow(.04+u*.955,l.p))),l.q);
+        for(let j=0;j<=nv;j++){
+          const v=j/nv*2-1,o=(i*(nv+1)+j)*3;
+          if(l.wrap){const A=ph+v*hw,R=r*(1+.1*v*v);turn(Math.sin(A)*R,y-.05*v*v*u,Math.cos(A)*R,o)}
+          else{const x=v*hw,c=.22*v*v*hw;turn(sp*r+cp*x,y+c,cp*r-sp*x,o)}
+        }
+      }
+      const edge=l.wrap?.9:2;
+      sheet(buf,nu,nv,0,(u,v,d)=>{
+        let b=l.wrap?-.12+(f.lit||0)+.42*u*u+.42*d:.34+.28*u+.34*d-(l.dim||0);
+        if(l.wrap&&(Math.abs(v)>edge||u>.9))b+=.42;
+        else if(!l.wrap&&Math.abs(v)<.16)b-=.24;
+        else if(l.wrap&&Math.abs(Math.sin(v*9))<.16)b-=.09;
+        return b});
+    }
+  });
+  if(f.dome){
+    const D=f.dome,N=Math.ceil(D.r*D.r*q*q*s*s*7);
+    for(let i=0;i<N;i++){
+      const R=Math.sqrt(i/N),a=i*2.39996+yaw,x=Math.sin(a)*D.r*R,z=Math.cos(a)*D.r*R,y=.06+D.h*(1-R*R);
+      turn(x,y,z,0);
+      // ayçiçeği çekirdekleri: iki yönlü sarmal
+      const sd=Math.sin((a-yaw)*13+R*16)*Math.sin((a-yaw)*13-R*16);
+      put(buf[0],buf[1],buf[2]+.03,.5+.28*(-x-z*.5)/D.r+.22*sd-(R>.92?.25:0),D.c);
+    }
+  }
+}
+function stem(sway){
+  const p=f.pal.length,bot=(cy-H)/S,q=S/cw,n=Math.ceil(-bot*S/ch*3),at=y=>.1*Math.sin(y*1.4)+Math.sin(sway)*y*-.25;
+  for(let i=0;i<n;i++){const y=bot*i/n;for(let a=-1;a<=1;a+=1/Math.max(3,q*.09)){put(at(y)+a*.055,y,-.12+.05*Math.sqrt(1-a*a),.62-a*.4,p)}}
+  [[-.95,1],[-1.25,-1]].forEach(([y0,s],k)=>{
+    const len=.95,nu=Math.ceil(len*q*1.4),nv=Math.ceil(.4*q*1.4),A=yaw*.35+k*.6,dx=s*Math.cos(Math.sin(A)*.6),dz=Math.sin(A)*.5;
+    for(let i=0;i<=nu;i++){const u=i/nu,hw=.2*Math.sin(Math.PI*Math.pow(u,.8)),yy=y0+.75*u-.55*u*u+(still?0:Math.sin(t*1.3+k)*.03*u);
+      for(let j=0;j<=nv;j++){const v=j/nv*2-1,o=(i*(nv+1)+j)*3;buf[o]=at(y0)+dx*u*len-dx*v*hw*.35;buf[o+1]=yy+v*hw*.9;buf[o+2]=-.05+dz*u+Math.abs(v)*.05}}
+    sheet(buf,nu,nv,p,(u,v,d)=>.28+.4*d+(v>0?.12:-.06)-(Math.abs(v)<.1?.22:0)+(Math.abs(v)>.9?.2:0));
+  });
+}
+function grass(){
+  const p=f.pal.length*LV,hmax=Math.max(4,rows*.13);
+  for(let i=0;i<cols;i++){
+    const r=Math.abs(Math.sin(i*127.1)*43758.5)%1,h=hmax*(.3+.7*r)*(.7+.3*Math.sin(i*.11)),w=still?0:Math.sin(t*1.4+i*.09);
+    for(let k=0;k<h;k++){
+      const x=Math.round(i+w*k*k*.05),j=rows-1-k;if(x<0||x>=cols||j<0)continue;
+      const c=j*cols+x;if(depth[c]>-.5&&r<.6)continue;
+      const top=k>h-1.2;
+      chars[c]=1+RAMP.length+(top?(r<.5?3:5):w>.35?1:w<-.35?2:0);colr[c]=p+Math.min(LV-1,Math.floor((k/h*3.4+r)*2.4));depth[c]=9;
+    }
+  }
+}
+// ---- Çiçek açılınca bütün karakterler ortadan dışa doğru bu cümleye dönüşür
+function yaz(){
+  if(said<=0)return;
+  for(let j=0,k=0;j<rows;j++)for(let i=0;i<cols;i++,k++)if(chars[k]){
+    const d=Math.hypot(i*cw-cx,j*ch-cy);if(d>said)continue;
+    chars[k]=d>said-22&&said<2000?CH.indexOf('*'):NOTI[(i+j*9)%NOTI.length];
+  }
+}
+function render(){
+  chars.fill(0);depth.fill(-99);
+  const sway=still?0:Math.sin(t*.9)*.05+Math.sin(t*2.1)*.015;
+  stem(sway);head(sway);yaz();grass();
+  for(const b of bits){const i=Math.floor(b.x/cw),j=Math.floor(b.y/ch);
+    for(let n=0;n<3;n++){const x=i+n;if(x>=0&&x<cols&&j>=0&&j<rows){const k=j*cols+x;chars[k]=CH.indexOf(b.s[n]);colr[k]=b.c;depth[k]=10}}}
+}
+function draw(){
+  if(!cols)return;render();
+  g.clearRect(0,0,cv.width,cv.height);
+  const w=Math.round(cw*dpr),h=Math.round(ch*dpr);
+  for(let j=0,k=0;j<rows;j++)for(let i=0;i<cols;i++,k++)if(chars[k])g.drawImage(atlas,chars[k]*w,colr[k]*h,w,h,i*w,j*h,w,h);
+}
+let last=0,drag=null;
+function tick(now){
+  raf=requestAnimationFrame(tick);
+  if(now-last<30)return;
+  const dt=Math.min(.06,(now-last)/1000);last=now;t+=dt;
+  if(!drag){yaw+=spin*dt;spin+=(.35-spin)*dt*1.2}
+  bloom+=(goal-bloom)*dt*(goal?1.5:3.5);
+  if(goal&&bloom>.55)said=Math.min(2000,said+dt*230);else if(!goal)said=0;
+  bits=bits.filter(b=>{b.vy=Math.min(b.vy+60*dt,70);b.vx+=(26-b.vx)*dt;b.x+=(b.vx+Math.sin(t*3+b.o)*40)*dt;b.y+=b.vy*dt;return b.y<H&&b.x<W+20});
+  draw();
+}
+function open(){
+  goal=goal?0:1;said=0;hint();
+  if(still){bloom=goal;said=goal*2000;draw();return}
+  if(!goal)return;
+  for(let i=0;i<22;i++){const a=Math.random()*6.28,r=S*(.3+Math.random()*.6);
+    bits.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r*.7,vx:Math.cos(a)*90,vy:-50-Math.random()*60,o:i,s:['(~)','{~}','(o)','~* '][i%4],c:5+i%3*3})}
+  bits=bits.slice(-90);
+}
+function hint(){$('ipucu').textContent=goal?'Yaklaş, yapraklarını oku.':'Çiçeğe dokun.';cv.setAttribute('aria-label',goal?'Seni seviyorum Yasemin yazılarından oluşan, dönen çiçek':'Kapalı çiçek, açmak için dokun')}
+function pick(k,push){
+  key=k;f=F[k];$('ad').textContent=f.ad;
+  const r=document.documentElement.style;r.setProperty('--bg',f.bg);r.setProperty('--ink',f.ink);r.setProperty('--hot',f.hot);document.querySelector('meta[name=theme-color]').content=f.bg;
+  for(const n in F)$('b-'+n).setAttribute('aria-pressed',n===k);
+  bits=[];bloom=goal=said=0;hint();
+  if(push)history.replaceState(null,'','#'+k);
+  if(cols)fit();
+}
+for(const n in F)$('b-'+n).onclick=()=>pick(n,true);
+cv.onpointerdown=e=>{drag={x:e.clientX,m:0};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;const d=e.clientX-drag.x;drag.x=e.clientX;drag.m+=Math.abs(d);yaw+=d*.011;spin=Math.max(-5,Math.min(5,d*.3));if(still)draw()};
+cv.onpointerup=()=>{if(drag&&drag.m<8)open();drag=null};cv.onpointercancel=()=>{drag=null};
+cv.onkeydown=e=>{const d={ArrowLeft:-.2,ArrowRight:.2}[e.key];if(d){yaw+=d;if(still)draw()}else if(e.key===' '||e.key==='Enter')open();else return;e.preventDefault()};
+$('kopya').onclick=async()=>{
+  const L=[];for(let j=0;j<rows;j++){let s='';for(let i=0;i<cols;i++)s+=CH[chars[j*cols+i]];L.push(s.trimEnd())}
+  while(L.length&&!L[0])L.shift();
+  let ok=true;try{await navigator.clipboard.writeText(L.join('\n'))}catch{ok=false}
+  $('kopya').textContent=ok?'Kopyalandı':'Kopyalanamadı';setTimeout(()=>$('kopya').textContent='Kopyala',1800);
+};
+const fromHash=()=>{const h=location.hash.slice(1);pick(F[h]?h:'gul')};
+addEventListener('hashchange',fromHash);fromHash();
+const ro=new ResizeObserver(fit);ro.observe(cv);fit();
+document.fonts?.load('700 12px "JetBrains Mono"').then(()=>{if(cols){makeAtlas();if(still)draw()}}).catch(()=>{});
+if(!still)raf=requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
